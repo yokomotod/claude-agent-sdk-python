@@ -1,6 +1,7 @@
 """Subprocess transport implementation using Claude Code CLI."""
 
 import atexit
+import datetime
 import json
 import logging
 import os
@@ -32,6 +33,21 @@ from .._task_compat import TaskHandle, spawn_detached
 from . import Transport
 
 logger = logging.getLogger(__name__)
+_raw_logger = logging.getLogger("claude_agent_sdk.raw_messages")
+_raw_logger.propagate = False
+
+
+def _log_raw_message(data: dict[str, Any]) -> None:
+    _raw_logger.debug(
+        "%s",
+        json.dumps(
+            {
+                "ts": datetime.datetime.now(tz=datetime.timezone.utc).isoformat(),
+                "data": data,
+            }
+        ),
+    )
+
 
 _DEFAULT_MAX_BUFFER_SIZE = 1024 * 1024  # 1MB buffer limit
 MINIMUM_CLAUDE_CODE_VERSION = "2.0.0"
@@ -1123,6 +1139,7 @@ class SubprocessCLITransport(Transport):
                     guard(len(line))
                     data = _parse_stdout_line(line)
                     if data is not None:
+                        _log_raw_message(data)
                         yield data
                 guard(framer.pending_len)
 
@@ -1144,6 +1161,7 @@ class SubprocessCLITransport(Transport):
             logger.debug("Dropping truncated JSON at end of CLI stdout: %s", tail[:200])
             data = None
         if data is not None:
+            _log_raw_message(data)
             yield data
 
         # Check process completion and handle errors

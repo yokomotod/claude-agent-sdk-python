@@ -1,6 +1,7 @@
 """Tests for subprocess transport buffering edge cases."""
 
 import json
+import logging
 from collections.abc import AsyncIterator
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock
@@ -534,6 +535,38 @@ class TestSubprocessBuffering:
         anyio.run(_run)
 
         assert messages == [{"type": "result", "subtype": "success"}]
+
+    def test_raw_logger_records_every_yielded_message(self) -> None:
+        """Every message read_messages() yields reaches the raw_messages logger,
+        including a final one flushed without a trailing newline."""
+        records: list[logging.LogRecord] = []
+
+        class _ListHandler(logging.Handler):
+            def emit(self, record: logging.LogRecord) -> None:
+                records.append(record)
+
+        raw_logger = logging.getLogger("claude_agent_sdk.raw_messages")
+        handler = _ListHandler()
+        previous_level = raw_logger.level
+        raw_logger.addHandler(handler)
+        raw_logger.setLevel(logging.DEBUG)
+        try:
+            messages = self._collect(
+                [
+                    json.dumps({"type": "assistant"}) + "\n",
+                    json.dumps({"type": "result", "subtype": "success"}),
+                ]
+            )
+        finally:
+            raw_logger.removeHandler(handler)
+            raw_logger.setLevel(previous_level)
+
+        logged = [json.loads(r.getMessage())["data"] for r in records]
+        assert messages == [
+            {"type": "assistant"},
+            {"type": "result", "subtype": "success"},
+        ]
+        assert logged == messages
 
     def test_truncated_final_line_is_dropped_not_raised(self) -> None:
         """A residual tail cut off mid-write is unrecoverable; drop it quietly
