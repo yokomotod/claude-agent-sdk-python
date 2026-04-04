@@ -23,7 +23,9 @@ class TestQueryFunction:
                 # Mock the async generator
                 async def mock_generator():
                     yield AssistantMessage(
-                        content=[TextBlock(text="4")], model="claude-opus-4-1-20250805"
+                        content=[TextBlock(text="4")],
+                        model="claude-opus-4-1-20250805",
+                        data={},
                     )
 
                 mock_process.return_value = mock_generator()
@@ -50,6 +52,7 @@ class TestQueryFunction:
                     yield AssistantMessage(
                         content=[TextBlock(text="Hello!")],
                         model="claude-opus-4-1-20250805",
+                        data={},
                     )
 
                 mock_process.return_value = mock_generator()
