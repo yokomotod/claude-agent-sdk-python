@@ -27,13 +27,13 @@ class TestMessageTypes:
 
     def test_user_message_creation(self):
         """Test creating a UserMessage."""
-        msg = UserMessage(content="Hello, Claude!")
+        msg = UserMessage(content="Hello, Claude!", data={})
         assert msg.content == "Hello, Claude!"
 
     def test_assistant_message_with_text(self):
         """Test creating an AssistantMessage with text content."""
         text_block = TextBlock(text="Hello, human!")
-        msg = AssistantMessage(content=[text_block], model="claude-opus-4-1-20250805")
+        msg = AssistantMessage(content=[text_block], model="claude-opus-4-1-20250805", data={})
         assert len(msg.content) == 1
         assert msg.content[0].text == "Hello, human!"
 
@@ -41,7 +41,7 @@ class TestMessageTypes:
         """Test creating an AssistantMessage with thinking content."""
         thinking_block = ThinkingBlock(thinking="I'm thinking...", signature="sig-123")
         msg = AssistantMessage(
-            content=[thinking_block], model="claude-opus-4-1-20250805"
+            content=[thinking_block], model="claude-opus-4-1-20250805", data={}
         )
         assert len(msg.content) == 1
         assert msg.content[0].thinking == "I'm thinking..."
@@ -74,6 +74,7 @@ class TestMessageTypes:
             is_error=False,
             num_turns=1,
             session_id="session-123",
+            data={},
             total_cost_usd=0.01,
         )
         assert msg.subtype == "success"
