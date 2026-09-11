@@ -9,7 +9,7 @@ the parser now returns a typed RateLimitEvent so callers can act on warnings.
 See: https://github.com/anthropics/claude-agent-sdk-python/issues/583
 """
 
-from claude_agent_sdk import RateLimitEvent, RateLimitInfo
+from claude_agent_sdk import RateLimitEvent, RateLimitInfo, UnknownMessage
 from claude_agent_sdk._internal.message_parser import parse_message
 
 
@@ -82,8 +82,8 @@ class TestRateLimitEventHandling:
         assert result.rate_limit_info.resets_at is None
         assert result.rate_limit_info.rate_limit_type is None
 
-    def test_unknown_message_type_returns_none(self):
-        """Truly unknown message types still return None for forward compat."""
+    def test_unknown_message_type_is_surfaced(self):
+        """Truly unknown message types reach the caller as UnknownMessage."""
         data = {
             "type": "some_future_event_type",
             "uuid": "880e8400-e29b-41d4-a716-446655440003",
@@ -91,7 +91,9 @@ class TestRateLimitEventHandling:
         }
 
         result = parse_message(data)
-        assert result is None
+        assert isinstance(result, UnknownMessage)
+        assert result.type == "some_future_event_type"
+        assert result.data == data
 
     def test_known_message_types_still_parsed(self):
         """Known message types should still be parsed normally."""

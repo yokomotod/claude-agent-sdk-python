@@ -1857,6 +1857,24 @@ class HookEventMessage(SystemMessage):
     uuid: str | None = None
 
 
+@dataclass
+class UnknownMessage:
+    """A message type this SDK version does not model.
+
+    The CLI emitted it, so it reaches callers intact rather than being
+    dropped: whether a type newer than this SDK matters is the caller's
+    call, not the parser's. Match on ``type`` to handle one before the SDK
+    models it.
+
+    Attributes:
+        type: The wire ``type`` tag, verbatim.
+        data: Full raw message dict from the CLI.
+    """
+
+    type: str
+    data: dict[str, Any]
+
+
 Message = (
     UserMessage
     | AssistantMessage
@@ -1865,6 +1883,7 @@ Message = (
     | StreamEvent
     | RateLimitEvent
     | ConversationResetMessage
+    | UnknownMessage
 )
 
 

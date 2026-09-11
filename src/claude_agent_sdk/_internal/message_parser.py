@@ -28,6 +28,7 @@ from ..types import (
     ThinkingBlock,
     ToolResultBlock,
     ToolUseBlock,
+    UnknownMessage,
     UserMessage,
 )
 
@@ -47,7 +48,7 @@ def _parse_origin(data: dict[str, Any]) -> MessageOrigin | None:
     return None
 
 
-def parse_message(data: dict[str, Any]) -> Message | None:
+def parse_message(data: dict[str, Any]) -> Message:
     """
     Parse message from CLI output into typed Message objects.
 
@@ -55,10 +56,11 @@ def parse_message(data: dict[str, Any]) -> Message | None:
         data: Raw message dictionary from CLI output
 
     Returns:
-        Parsed Message object
+        Parsed Message object. A type this version doesn't model becomes an
+        UnknownMessage carrying the raw payload.
 
     Raises:
-        MessageParseError: If parsing fails or message type is unrecognized
+        MessageParseError: If parsing fails
     """
     if not isinstance(data, dict):
         raise MessageParseError(
@@ -396,7 +398,8 @@ def parse_message(data: dict[str, Any]) -> Message | None:
                 ) from e
 
         case _:
-            # Forward-compatible: skip unrecognized message types so newer
-            # CLI versions don't crash older SDK versions.
-            logger.debug("Skipping unknown message type: %s", message_type)
-            return None
+            # Forward-compatible: a message type this version doesn't model
+            # is surfaced rather than dropped, so a newer CLI's output stays
+            # visible to callers instead of disappearing silently.
+            logger.debug("Unmodeled message type: %s", message_type)
+            return UnknownMessage(type=message_type, data=data)

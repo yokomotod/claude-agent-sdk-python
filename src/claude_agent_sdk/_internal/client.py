@@ -200,11 +200,8 @@ class InternalClient:
                 # Stream input in background for async iterables
                 query.spawn_task(query.stream_input(prompt))
 
-            # Yield parsed messages, skipping unknown message types
             async for data in query.receive_messages():
-                message = parse_message(data)
-                if message is not None:
-                    yield message
+                yield parse_message(data)
 
         finally:
             await query.close()

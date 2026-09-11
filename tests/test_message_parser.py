@@ -23,6 +23,7 @@ from claude_agent_sdk.types import (
     ThinkingBlock,
     ToolResultBlock,
     ToolUseBlock,
+    UnknownMessage,
     UserMessage,
 )
 
@@ -983,9 +984,12 @@ class TestMessageParser:
         assert "Message missing 'type' field" in str(exc_info.value)
 
     def test_parse_unknown_message_type(self):
-        """Test that unknown message type returns None for forward compatibility."""
-        result = parse_message({"type": "unknown_type"})
-        assert result is None
+        """Unknown message types reach the caller instead of being dropped."""
+        data = {"type": "unknown_type", "some_field": "value"}
+        result = parse_message(data)
+        assert isinstance(result, UnknownMessage)
+        assert result.type == "unknown_type"
+        assert result.data == data
 
     def test_parse_user_message_missing_fields(self):
         """Test that user message with missing fields raises MessageParseError."""
